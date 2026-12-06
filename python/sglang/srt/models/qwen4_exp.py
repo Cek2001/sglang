@@ -2789,15 +2789,11 @@ class Qwen4ExpForConditionalGeneration(Qwen3VLForConditionalGeneration):
         loaded_params: Set[str] = set()
         loaded_buffers: Set[str] = set()
         loaded_shard_params: Set[str] = set()
-        skipped_visual_count = 0
 
         for name, loaded_weight in weights:
             if "rotary_emb.inv_freq" in name:
                 continue
             if "mtp" in name:
-                continue
-            if "visual" in name and self.language_model_only:
-                skipped_visual_count += 1
                 continue
             if "language_model" in name:
                 name = name.replace("model.language_model.", "model.")
@@ -2884,7 +2880,7 @@ class Qwen4ExpForConditionalGeneration(Qwen3VLForConditionalGeneration):
                     param_name, weight_name, expert_id, shard_id = mapping
                     if weight_name not in name:
                         continue
-                    if "visual" in name or self.config.encoder_only:
+                    if "visual" in name:
                         continue
                     is_expert_weight = True
                     mapped_name = name.replace(weight_name, param_name)
@@ -2962,12 +2958,6 @@ class Qwen4ExpForConditionalGeneration(Qwen3VLForConditionalGeneration):
 
         loaded_params.update(loaded_buffers)
         loaded_params.update(loaded_shard_params)
-
-        if skipped_visual_count > 0:
-            logger.info(
-                f"[language_model_only] Qwen4 load_weights: skipped "
-                f"{skipped_visual_count} visual weights"
-            )
 
         for module in self.modules():
             if isinstance(module, Qwen3_5GatedDeltaNet):
